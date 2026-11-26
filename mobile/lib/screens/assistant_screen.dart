@@ -21,7 +21,8 @@ class ChatItem {
   factory ChatItem.user(String t) => ChatItem._(ChatKind.user, t);
   factory ChatItem.ai(String t, {List<String> sources = const [], bool callForHelp = false}) =>
       ChatItem._(ChatKind.ai, t, sources, callForHelp);
-  factory ChatItem.error(String t) => ChatItem._(ChatKind.error, t);
+  factory ChatItem.error(String t, {bool callForHelp = false}) =>
+      ChatItem._(ChatKind.error, t, const [], callForHelp);
   static const typing = ChatItem._(ChatKind.typing);
 
   final ChatKind kind;
@@ -49,7 +50,17 @@ class _AssistantScreenState extends State<AssistantScreen> {
   static const _suggestions = ['Show my recent meal logs', 'How much water did I log today?', 'Summarise my sleep'];
   static const _transcriptLimit = 100;
   static const _preflightUnavailable =
-      'NOVA could not check this message for an emergency. If anyone may be in immediate danger, call emergency services now.';
+      'Can’t reach NOVA right now, so this message wasn’t sent. Check your connection and try again. '
+      'If this is an emergency, call 1990 now.';
+  static const _categoryLabels = {
+    'logs': 'Logs',
+    'medications': 'Medications',
+    'lab_results': 'Lab results',
+    'profile': 'Profile',
+    'heart_rate': 'Heart rate',
+    'wearable_activity': 'Steps and sleep',
+    'cycle': 'Cycle',
+  };
 
   final _scroll = ScrollController();
   final _input = TextEditingController();
@@ -59,6 +70,10 @@ class _AssistantScreenState extends State<AssistantScreen> {
   /// Increments on "New conversation" so late replies from an old chat are dropped.
   int _conversation = 0;
   bool _waiting = false;
+
+  /// What the user chose to share for this conversation. Asked on the first
+  /// question and kept until "New conversation" or consent is turned off.
+  AiChatShare? _sharing;
 
   late List<ChatItem> _items = [ChatItem.ai(_greeting)];
 
@@ -93,8 +108,9 @@ class _AssistantScreenState extends State<AssistantScreen> {
       try {
         emergency = await api.checkAssistantEmergency(text);
       } catch (_) {
-        // The user can get help without a network connection or AI consent.
-        reply = ChatItem.ai(_preflightUnavailable, callForHelp: true);
+        // Nothing is sent to AI without the emergency check. Keep the draft so
+        // the user can retry, and keep the call action one tap away.
+        reply = ChatItem.error(_preflightUnavailable, callForHelp: true);
         return;
       }
       if (!mounted || !current()) return;
@@ -105,11 +121,11 @@ class _AssistantScreenState extends State<AssistantScreen> {
         return;
       }
       if (!await ensureAiConsent(context, client: api) || !mounted || !current()) return;
-      final sharing = await showDialog<AiChatShare>(
-        context: context,
-        builder: (_) => AiChatReview(weatherCity: widget.weather?.city),
-      );
-      if (sharing == null || !current()) return;
+      var sharing = _sharing;
+      if (sharing == null) {
+        sharing = await _chooseSharing();
+        if (sharing == null || !current()) return;
+      }
       final previous = _items.where((item) => item.kind == ChatKind.user).toList();
       final recent = sharing.includeEarlierQuestions
           ? previous.skip(previous.length > 4 ? previous.length - 4 : 0)
@@ -159,6 +175,26 @@ class _AssistantScreenState extends State<AssistantScreen> {
     }
   }
 
+  /// Opens the sharing choices and keeps them for this conversation.
+  Future<AiChatShare?> _chooseSharing() async {
+    final conversation = _conversation;
+    final choice = await showDialog<AiChatShare>(
+      context: context,
+      builder: (_) => AiChatReview(weatherCity: widget.weather?.city),
+    );
+    if (choice != null && mounted && conversation == _conversation) {
+      setState(() => _sharing = choice);
+    }
+    return choice;
+  }
+
+  String _sharingLabel(AiChatShare sharing) {
+    final parts = [for (final kind in sharing.healthData) _categoryLabels[kind] ?? kind];
+    if (sharing.weatherCityId != null) parts.add('Weather');
+    if (sharing.includeEarlierQuestions) parts.add('Earlier questions');
+    return parts.isEmpty ? 'Sharing: question only' : 'Sharing: ${parts.join(', ')}';
+  }
+
   ChatItem _presentReply(AssistantReply response) {
     final text = response.text.trim();
     if (response.emergency) {
@@ -198,6 +234,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
     setState(() {
       _conversation++;
       _waiting = false;
+      _sharing = null;
       _items = [ChatItem.ai(_greeting)];
     });
     if (_scroll.hasClients) _scroll.jumpTo(0);
@@ -226,7 +263,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
         children: [
           ListView.builder(
             controller: _scroll,
-            padding: EdgeInsets.fromLTRB(NovaSpace.margin, pad.top + 8, NovaSpace.margin, inputBottom + inputHeight + chipsHeight + 28),
+            padding: EdgeInsets.fromLTRB(NovaSpace.margin, pad.top + 8, NovaSpace.margin,
+                inputBottom + inputHeight + chipsHeight + (_sharing == null ? 28 : 64)),
             itemCount: _items.length + 1,
             itemBuilder: (context, i) {
               if (i == 0) {
@@ -238,17 +276,25 @@ class _AssistantScreenState extends State<AssistantScreen> {
                       Semantics(header: true, child: Text('Assistant', style: NovaType.largeTitle.copyWith(color: c.textPrimary))),
                       const SizedBox(height: 2),
                       const DisclaimerNote(icon: true),
-                      Text('NOVA checks for emergencies first. Google Gemini uses shared questions to choose which records to check.',
+                      const SizedBox(height: 4),
+                      Text('Answers use only the records you choose to share.',
                           style: NovaType.caption.copyWith(color: c.textSecondary)),
+                      const SizedBox(height: 12),
                       Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
                         children: [
-                          TextButton(
-                            onPressed: () => openEmergency(context),
-                            child: const Text('Emergency help'),
+                          _HeaderAction(
+                            icon: CupertinoIcons.exclamationmark_shield_fill,
+                            label: 'Emergency help',
+                            color: c.sos,
+                            onTap: () => openEmergency(context),
                           ),
-                          TextButton(
-                            onPressed: _waiting ? null : _compareRecords,
-                            child: const Text('Compare records'),
+                          _HeaderAction(
+                            icon: CupertinoIcons.arrow_right_arrow_left,
+                            label: 'Compare records',
+                            color: c.primary,
+                            onTap: _waiting ? null : _compareRecords,
                           ),
                         ],
                       ),
@@ -304,6 +350,42 @@ class _AssistantScreenState extends State<AssistantScreen> {
             right: NovaSpace.margin,
             child: GlassIconButton(icon: CupertinoIcons.plus, label: 'New conversation', iconSize: 22, onTap: _reset),
           ),
+          if (_sharing case final sharing?)
+            Positioned(
+              left: NovaSpace.margin,
+              right: NovaSpace.margin,
+              bottom: inputBottom + inputHeight + chipsHeight + 18,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Pressable(
+                  onTap: _waiting ? null : () => _chooseSharing(),
+                  semanticLabel: '${_sharingLabel(sharing)}. Change what NOVA can use',
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: c.primaryTint,
+                      borderRadius: BorderRadius.circular(NovaRadius.capsule),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(CupertinoIcons.lock_shield, size: 14, color: c.primary),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            _sharingLabel(sharing),
+                            overflow: TextOverflow.ellipsis,
+                            style: NovaType.caption.copyWith(color: c.primary, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Text('Change', style: NovaType.caption.copyWith(color: c.textSecondary)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
           Positioned(
             left: 0,
             right: 0,
@@ -400,12 +482,22 @@ class _Bubble extends StatelessWidget {
           ],
         ],
       ),
-      ChatKind.error => Row(
+      ChatKind.error => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(CupertinoIcons.exclamationmark_circle, size: 18, color: c.alert),
-          const SizedBox(width: 8),
-          Flexible(child: Text(item.text, style: NovaType.body.copyWith(color: c.textPrimary))),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(CupertinoIcons.exclamationmark_circle, size: 18, color: c.alert),
+              const SizedBox(width: 8),
+              Flexible(child: Text(item.text, style: NovaType.body.copyWith(color: c.textPrimary))),
+            ],
+          ),
+          if (item.callForHelp) ...[
+            const SizedBox(height: 10),
+            FilledButton(onPressed: onCall, child: const Text('Call 1990 (Sri Lanka)')),
+          ],
         ],
       ),
       ChatKind.typing => const _TypingDots(),
@@ -466,6 +558,44 @@ class _TypingDotsState extends State<_TypingDots> with SingleTickerProviderState
               ),
             );
           }),
+        ),
+      ),
+    );
+  }
+}
+
+class _HeaderAction extends StatelessWidget {
+  const _HeaderAction({required this.icon, required this.label, required this.color, required this.onTap});
+
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.nova;
+    return Opacity(
+      opacity: onTap == null ? 0.5 : 1,
+      child: Pressable(
+        onTap: onTap,
+        semanticLabel: label,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 36),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: c.surface,
+            borderRadius: BorderRadius.circular(NovaRadius.capsule),
+            border: Border.all(color: c.separator),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 15, color: color),
+              const SizedBox(width: 6),
+              Text(label, style: NovaType.subhead.copyWith(color: c.textPrimary, fontWeight: FontWeight.w600)),
+            ],
+          ),
         ),
       ),
     );

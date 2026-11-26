@@ -141,9 +141,9 @@ void main() {
 
     await open();
     final option = find.widgetWithText(
-        CheckboxListTile, 'Include weather for ${_city.label} in this reply');
+        CheckboxListTile, 'Include weather for ${_city.label}');
     expect(tester.widget<CheckboxListTile>(option).value, isFalse);
-    await tester.tap(find.text('Share question'));
+    await tester.tap(find.text('Share'));
     await tester.pumpAndSettle();
     expect(selection?.weatherCityId, isNull);
 
@@ -151,7 +151,7 @@ void main() {
     await tester.tap(option);
     await tester.pumpAndSettle();
     expect(tester.widget<CheckboxListTile>(option).value, isTrue);
-    await tester.tap(find.text('Share question'));
+    await tester.tap(find.text('Share'));
     await tester.pumpAndSettle();
     expect(selection?.weatherCityId, _city.id);
 
