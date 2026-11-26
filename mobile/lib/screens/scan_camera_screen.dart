@@ -85,7 +85,7 @@ class _ScanCameraScreenState extends State<ScanCameraScreen> {
         String draft;
         String? extractionMessage;
         try {
-          draft = await api.extractMedicalText(file);
+          draft = await api.extractMedicalText(file, labReport: mode == ScanMode.report);
           if (draft.trim().isEmpty) extractionMessage = 'No text was read. You can type the clinical details below.';
         } on ApiException {
           draft = '';

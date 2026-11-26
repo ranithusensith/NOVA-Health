@@ -26,8 +26,12 @@ class AppConfig {
   final String apiUrl;
   final String mockFlag;
 
-  bool get isDemo => isDebug && mockFlag == 'true';
-  bool get canConnect => !isDemo && problem == null;
+  /// Debug builds only: answer NOVA backend calls (AI, scans, weather, reports,
+  /// SOS) with sample data. Sign-in and all Supabase data stay real.
+  bool get usesMockApi => isDebug && mockFlag == 'true';
+
+  /// True when the app can sign in and load data (Supabase is configured).
+  bool get canConnect => problem == null;
 
   String get apiBase =>
       (isDebug && apiUrl.isEmpty ? 'http://127.0.0.1:8000' : apiUrl)
@@ -38,8 +42,8 @@ class AppConfig {
     if (mockFlag != 'true' && mockFlag != 'false') {
       return 'USE_MOCK_API must be true or false.';
     }
-    if (mockFlag == 'true') {
-      return isDebug ? null : 'Demo mode is available only in debug builds.';
+    if (mockFlag == 'true' && !isDebug) {
+      return 'Mock API mode is available only in debug builds.';
     }
     if (!_validEndpoint(supabaseUrl, allowPath: false)) {
       return 'Set SUPABASE_URL to a valid HTTPS project URL.';
@@ -48,7 +52,7 @@ class AppConfig {
         supabaseKey == 'sb_publishable_xxx') {
       return 'Set SUPABASE_KEY to a project publishable or legacy anon key.';
     }
-    if (!_validEndpoint(apiBase, allowPath: true)) {
+    if (!usesMockApi && !_validEndpoint(apiBase, allowPath: true)) {
       return 'Set API_URL to a valid HTTPS NOVA backend URL.';
     }
     return null;
