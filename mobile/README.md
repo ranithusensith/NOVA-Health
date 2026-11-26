@@ -9,7 +9,7 @@ light and dark mode. Every AI surface shows "Guidance, not medical advice".
 
 ## Run it
 
-Requires Flutter 3.27 or newer.
+Requires Flutter 3.47 or newer (see `pubspec.lock`).
 
 ```bash
 cd mobile
@@ -26,7 +26,7 @@ address. It is git-ignored: never commit it.
 | `SUPABASE_URL` | Project URL |
 | `SUPABASE_KEY` | Publishable key only (never the secret key) |
 | `API_URL` | Backend: `http://10.0.2.2:8000` on the Android emulator, `http://127.0.0.1:8000` on the iPhone simulator |
-| `USE_MOCK_API` | `"true"` returns sample scan, chat, report and SOS responses so the UI works without the backend |
+| `USE_MOCK_API` | Debug builds only. `"true"` runs the full app (real sign-in and Supabase data) but answers backend calls (assistant, scans, weather, reports, SOS) with sample data, so you can use the app without running the backend. Saving reviewed medications and lab results still needs the backend. |
 
 ## Checks
 
@@ -77,7 +77,8 @@ lib/
     care_models.dart        pure models + dose schedule logic (unit tested)
     app_prefs.dart          appearance and goals on the device
     scan_models.dart, sample_data.dart
-  services/api_client.dart  backend calls (scan, chat, daily report, emergency) with mock mode
+  services/api_client.dart  backend calls (scan, chat, daily report, emergency)
+  services/mock_backend.dart  sample backend responses for USE_MOCK_API=true
   screens/                  login, home, track (+ history), medications, scan, assistant,
                             daily report, emergency, profile
   widgets/                  glass, cards, buttons, rings, charts, states (loading / error / empty)
