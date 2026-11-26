@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../data/care_models.dart';
 import '../data/care_repository.dart';
+import '../data/daily_metrics.dart';
 import '../data/health_repository.dart';
 import '../theme/nova_theme.dart';
 import '../widgets/charts.dart';
@@ -104,14 +105,14 @@ class _TrackHistoryState extends State<TrackHistory> {
       child: Column(
         children: [
           Row(children: [
-            tile(Icons.directions_walk, c.steps, 'Steps', d.steps == null ? 'Unknown' : '${d.steps} · ${d.stepsSource}'),
+            tile(Icons.directions_walk, c.steps, 'Steps', d.steps == null ? '—' : '${_thousands(d.steps!)} · ${d.stepsSource}'),
           ]),
           const SizedBox(height: 10),
           Row(children: [
             tile(Icons.water_drop_outlined, c.water, 'Water',
-                d.waterMl == null ? 'Unknown' : '${d.waterMl} mL'),
+                d.waterMl == null ? '—' : '${(d.waterMl! / 1000).toStringAsFixed(1)}${d.waterGoalMl == null ? '' : ' / ${(d.waterGoalMl! / 1000).toStringAsFixed(1)}'} L'),
             const SizedBox(width: 10),
-            tile(Icons.bedtime_outlined, c.sleep, 'Sleep', d.sleepHours == null ? 'Unknown'
+            tile(Icons.bedtime_outlined, c.sleep, 'Sleep', d.sleepHours == null ? '—'
                 : '${d.sleepHours!.toStringAsFixed(1)} h${d.sleepSource == null ? '' : ' · ${d.sleepSource}'}'),
           ]),
           const SizedBox(height: 10),
@@ -144,7 +145,7 @@ class _TrackHistoryState extends State<TrackHistory> {
     final sleep = [for (final d in days) d.sleepHours];
     final sleepLogged = sleep.whereType<double>().toList();
     final sleepAvg = sleepLogged.isEmpty ? null : sleepLogged.reduce((a, b) => a + b) / sleepLogged.length;
-    final sleepGoal = days.last.sleepGoalHours;
+    final sleepGoal = days.last.sleepGoalHours ?? DailyGoals.defaultSleepHours;
 
     final steps = [for (final day in days) day.steps?.toDouble()];
     final stepDays = steps.whereType<double>().length;
@@ -162,38 +163,38 @@ class _TrackHistoryState extends State<TrackHistory> {
         _ChartCard(
           icon: Icons.directions_walk,
           color: c.steps,
-          title: 'Imported steps',
-          goalLabel: '',
-          chart: SleepBarChart(values: steps, labels: labels, goal: null, color: c.steps, semanticTitle: 'Steps per day', unit: 'steps'),
-          summary: stepDays == 0 ? 'No step totals available' : 'Step totals available for $stepDays of ${days.length} days',
+          title: 'Steps',
+          goalLabel: 'Goal ${_thousands(DailyGoals.defaultSteps)}',
+          chart: SleepBarChart(values: steps, labels: labels, goal: DailyGoals.defaultSteps.toDouble(), color: c.steps, semanticTitle: 'Steps per day', unit: 'steps'),
+          summary: stepDays == 0 ? 'No steps imported yet. Import them from Apple Health or Health Connect.' : 'Steps imported for $stepDays of ${days.length} days',
         ),
         const SizedBox(height: 12),
         _ChartCard(
           icon: Icons.water_drop_outlined,
           color: c.water,
           title: 'Water',
-          goalLabel: days.last.waterGoalMl == null ? '' : 'Target ${days.last.waterGoalMl} mL',
+          goalLabel: days.last.waterGoalMl == null ? '' : 'Target ${(days.last.waterGoalMl! / 1000).toStringAsFixed(1)} L',
           chart: SleepBarChart(
             values: water,
             labels: labels,
-            goal: null,
+            goal: days.last.waterGoalMl == null ? null : days.last.waterGoalMl! / 1000,
             color: c.water,
             semanticTitle: 'Water per day',
             unit: 'litres',
           ),
           summary: waterAvg == null ? 'No available water totals'
-              : 'Avg ${waterAvg.toStringAsFixed(2)} L on ${loggedWater.length} logged days',
+              : 'Avg ${waterAvg.toStringAsFixed(1)} L a day on ${loggedWater.length} logged day${loggedWater.length == 1 ? '' : 's'}',
         ),
         const SizedBox(height: 12),
         _ChartCard(
           icon: Icons.bedtime_outlined,
           color: c.sleep,
           title: 'Sleep',
-          goalLabel: sleepGoal == null ? '' : 'Goal $sleepGoal h',
+          goalLabel: 'Goal ${sleepGoal.toStringAsFixed(sleepGoal % 1 == 0 ? 0 : 1)} h',
           chart: SleepBarChart(values: sleep, labels: labels, goal: sleepGoal, color: c.sleep),
           summary: sleepAvg == null
-              ? 'No sleep totals available this week'
-              : 'Avg ${hm(sleepAvg)} on ${sleepLogged.length} recorded night${sleepLogged.length == 1 ? '' : 's'}',
+              ? 'No sleep logged this week'
+              : 'Avg ${hm(sleepAvg)} on ${sleepLogged.length} logged night${sleepLogged.length == 1 ? '' : 's'}',
         ),
         const SizedBox(height: 12),
         _ChartCard(
@@ -290,3 +291,5 @@ class _ChartCard extends StatelessWidget {
     );
   }
 }
+
+String _thousands(int n) => n.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');

@@ -228,7 +228,7 @@ class CareRepository {
       wearableSleepSource: imported?.sleep?.sourceLabel,
       steps: imported?.steps?.value,
       stepsSource: imported?.steps?.sourceLabel,
-      sleepGoalHours: goals.sleepHours,
+      sleepGoalHours: goals.sleepHoursOrDefault,
       moodLevel: dailyMood(mood?[day]),
       dosesTaken: taken,
       unassignedDoseLogs: unassigned,

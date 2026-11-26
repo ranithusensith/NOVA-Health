@@ -162,17 +162,34 @@ class _InsightCard extends StatelessWidget {
   static String insightFor(HealthSnapshot d) {
     final parts = <String>[];
     if (d.sleepMinutes case final minutes?) {
-      parts.add('Sleep: ${formatMinutes(minutes)}${d.sleepSource == null ? ' logged' : ' from ${d.sleepSource}'}.');
+      final goal = d.sleepGoalMinutes;
+      if (goal != null && minutes < goal - 30) {
+        parts.add('You slept ${formatMinutes(minutes)}, a bit under your ${formatMinutes(goal)} goal, '
+            'so you may feel low on energy later. An earlier night tonight will help.');
+      } else {
+        parts.add('Good sleep last night: ${formatMinutes(minutes)}.');
+      }
     }
     if (d.waterL case final litres?) {
-      parts.add('You logged ${litres.toStringAsFixed(2)} L of water.');
+      final target = d.waterGoalL;
+      if (target != null && litres >= target) {
+        parts.add('You’ve reached your water target for today.');
+      } else if (target != null) {
+        parts.add('Water so far: ${_litres(litres)} of your ${_litres(target)} target.');
+      } else {
+        parts.add('You’ve logged ${_litres(litres)} of water today.');
+      }
     }
     if (d.nextMedication?.overdue ?? false) {
-      parts.add('One dose is overdue; check Medications.');
+      parts.add('One dose is overdue, so check Medications.');
+    } else if (d.medsToday > 0 && d.medsTakenToday == d.medsToday) {
+      parts.add('All of today’s doses are taken. Nice work.');
     }
-    if (parts.isEmpty) return 'Log your water, sleep and mood today to get a more personal insight.';
+    if (parts.isEmpty) return 'Log your water, sleep and mood today and NOVA will turn them into a daily insight.';
     return parts.join(' ');
   }
+
+  static String _litres(double l) => '${l.toStringAsFixed(l % 1 == 0 ? 0 : 1)} L';
 
   @override
   Widget build(BuildContext context) {
@@ -277,34 +294,42 @@ class _RingsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.nova;
     final rings = [
-      if (data.sleepProgress case final progress?) RingValue(progress, c.sleep),
-      if (data.stepsProgress case final progress?) RingValue(progress, c.steps),
+      if (data.waterProgress case final progress?) RingValue(progress, c.water),
+      RingValue(data.sleepProgress ?? 0, c.sleep),
+      RingValue(data.stepsProgress ?? 0, c.steps),
     ];
+    String pct(double? p) => p == null ? 'not logged' : '${(p * 100).round()} percent';
     return NovaCard(
       child: Row(
         children: [
-          if (rings.isNotEmpty) ...[
-            ActivityRings(
-              size: 110,
-              semanticLabel: 'Recorded progress toward saved goals',
-              rings: rings,
-            ),
-            const SizedBox(width: 18),
-          ],
+          ActivityRings(
+            size: 150,
+            semanticLabel: [
+              if (data.waterProgress != null) 'Water ${pct(data.waterProgress)} of target',
+              'sleep ${pct(data.sleepProgress)} of goal',
+              'steps ${pct(data.stepsProgress)} of goal',
+            ].join(', '),
+            rings: rings,
+          ),
+          const SizedBox(width: 18),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _Legend(color: c.water, label: 'Water', value: data.waterL == null ? 'Unknown' : '${data.waterL!.toStringAsFixed(2)} L',
-                    goal: data.waterGoalL == null ? '' : ' · ${data.waterGoalL} L target'),
+                _Legend(color: c.water, label: 'Water', value: data.waterL == null ? '—' : data.waterL!.toStringAsFixed(1),
+                    goal: data.waterGoalL == null ? (data.waterL == null ? '' : ' L') : ' / ${data.waterGoalL!.toStringAsFixed(1)} L'),
                 const SizedBox(height: 12),
-                _Legend(color: c.sleep, label: 'Sleep', value: data.sleepMinutes == null ? 'Unknown' : formatMinutes(data.sleepMinutes!),
+                _Legend(color: c.sleep, label: 'Sleep', value: data.sleepMinutes == null ? '—' : formatMinutes(data.sleepMinutes!),
                     goal: [
                       if (data.sleepGoalMinutes != null) ' / ${formatMinutes(data.sleepGoalMinutes!)}',
                       if (data.sleepSource != null) ' · ${data.sleepSource}',
                     ].join()),
                 const SizedBox(height: 12),
-                _Legend(color: c.steps, label: 'Steps', value: data.steps == null ? 'Unknown' : formatThousands(data.steps!), goal: data.stepsSource == null ? '' : ' · ${data.stepsSource}'),
+                _Legend(color: c.steps, label: 'Steps', value: data.steps == null ? '—' : formatThousands(data.steps!),
+                    goal: [
+                      if (data.stepsGoal != null) ' / ${formatThousands(data.stepsGoal!)}',
+                      if (data.stepsSource != null) ' · ${data.stepsSource}',
+                    ].join()),
               ],
             ),
           ),
@@ -453,7 +478,7 @@ class _DoseStatusCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.nova;
     final allTaken = data.medsTakenToday == data.medsToday;
-    final title = allTaken ? 'All doses taken' : 'Some doses could not be verified';
+    final title = allTaken ? 'All doses taken' : '${data.medsTakenToday} of ${data.medsToday} doses taken';
     final color = allTaken ? c.success : c.warning;
     return Pressable(
       onTap: () => openMedications(context),
@@ -472,7 +497,7 @@ class _DoseStatusCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(title, style: NovaType.headline.copyWith(color: c.textPrimary)),
-                  Text(allTaken ? '${data.medsTakenToday} of ${data.medsToday} today. Nice work.' : 'Check Medications for details.',
+                  Text(allTaken ? '${data.medsTakenToday} of ${data.medsToday} today. Nice work.' : 'Open Medications to check the doses you missed.',
                       style: NovaType.subhead.copyWith(color: c.textSecondary)),
                 ],
               ),

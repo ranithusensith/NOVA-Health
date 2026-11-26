@@ -15,6 +15,14 @@ class DailyGoals {
 
   final int? waterMl;
   final double? sleepHours;
+
+  /// Shown on Home and Track when the user has not set their own goal.
+  /// There is deliberately no default water target: for some people a fluid
+  /// target is a limit set by their care team, so NOVA never invents one.
+  static const defaultSleepHours = 7.0;
+  static const defaultSteps = 10000;
+
+  double get sleepHoursOrDefault => sleepHours ?? defaultSleepHours;
 }
 
 double? _number(Object? value,
