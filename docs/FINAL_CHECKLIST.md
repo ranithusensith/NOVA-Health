@@ -3,7 +3,7 @@
 ## App
 1. App icon: use the `flutter_launcher_icons` package with a 1024x1024 PNG (`dev_dependencies`, then `dart run flutter_launcher_icons`).
 2. Splash: keep the default or use `flutter_native_splash`.
-3. Application ID: change `com.example.nova_health` in `android/app/build.gradle.kts` (namespace and applicationId) and in the manifest package paths.
+3. Application ID: done. Android and iOS both use `lk.novahealth.app`, the ID registered in Firebase. If you change it, register the new ID in the Firebase console and replace `google-services.json`, `GoogleService-Info.plist` and `lib/firebase_options.dart`.
 4. Dark mode, large text (Settings -> Font size) and a small phone: check every screen.
 5. `flutter analyze` has no errors; `flutter test` passes.
 6. Release build: `flutter build apk --release --dart-define-from-file=dart_defines.json`.
@@ -40,9 +40,9 @@ The Android reboot filter reads the pinned notification plugin's cache format. R
 ```sh
 reminder_test_dir=$(mktemp -d)
 javac -d "$reminder_test_dir" \
-  mobile/android/app/src/main/java/com/example/nova_health/ReminderRestorePolicy.java \
-  mobile/android/app/src/test/java/com/example/nova_health/ReminderRestorePolicyTest.java
-java -cp "$reminder_test_dir" com.example.nova_health.ReminderRestorePolicyTest
+  mobile/android/app/src/main/java/lk/novahealth/app/ReminderRestorePolicy.java \
+  mobile/android/app/src/test/java/lk/novahealth/app/ReminderRestorePolicyTest.java
+java -cp "$reminder_test_dir" lk.novahealth.app.ReminderRestorePolicyTest
 ```
 
 Physical-device verification with synthetic accounts and medicines is still required.

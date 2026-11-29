@@ -16,6 +16,13 @@
         android:dataExtractionRules="@xml/nova_data_extraction_rules"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+        <!-- Firebase Analytics: no advertising ID and no ad personalisation in a health app. -->
+        <meta-data android:name="google_analytics_adid_collection_enabled" android:value="false"/>
+        <meta-data android:name="google_analytics_default_allow_ad_personalization_signals" android:value="false"/>
+        <!-- Push notifications use the same small icon as reminders. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@mipmap/ic_launcher"/>
         <activity
             android:name=".MainActivity"
             android:exported="true"

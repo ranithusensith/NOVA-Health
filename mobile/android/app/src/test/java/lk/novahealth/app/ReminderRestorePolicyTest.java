@@ -1,4 +1,4 @@
-package com.example.nova_health;
+package lk.novahealth.app;
 
 import java.time.Instant;
 
