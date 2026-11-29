@@ -42,6 +42,8 @@ Users can turn analytics and crash reports off in **Profile → Privacy and abou
 
 Config files: `android/app/google-services.json`, `ios/Runner/GoogleService-Info.plist` and `lib/firebase_options.dart`. They identify the Firebase project and are not secrets; restrict the API keys to the app IDs in Google Cloud → Credentials.
 
+Push text appears on the lock screen, so it must never contain health details (medicine names, symptoms, results). Use a neutral line such as "You have a reminder in NOVA Health" and show the details inside the app.
+
 To send a test push: Firebase console → **Messaging** → New campaign → Notifications → send to the topic `nova-announcements` (Android). iOS push also needs an APNs key from a paid Apple Developer account uploaded in Project settings → Cloud Messaging, and the Push Notifications capability in Xcode.
 
 ## Checks
