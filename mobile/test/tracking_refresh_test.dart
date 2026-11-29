@@ -24,6 +24,9 @@ void main() {
         authOptions: const FlutterAuthClientOptions(
           localStorage: EmptyLocalStorage(),
           detectSessionInUri: false,
+          // The resume below would otherwise start a periodic refresh timer
+          // that outlives the widget tree and fails the test.
+          autoRefreshToken: false,
         ),
         httpClient: MockClient((request) async {
           if (request.url.host != 'supabase.invalid') {
