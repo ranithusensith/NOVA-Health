@@ -12,6 +12,7 @@ import '../widgets/pressable.dart';
 import 'ai_privacy_screen.dart';
 import 'emergency_screen.dart';
 import 'record_comparison_dialog.dart';
+import '../services/firebase_service.dart';
 import 'weather_card.dart';
 
 enum ChatKind { user, ai, error, typing }
@@ -121,6 +122,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
         return;
       }
       if (!await ensureAiConsent(context, client: api) || !mounted || !current()) return;
+      FirebaseService.instance.logFeature('assistant_question');
       var sharing = _sharing;
       if (sharing == null) {
         sharing = await _chooseSharing();

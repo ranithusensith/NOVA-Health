@@ -28,6 +28,22 @@ address. It is git-ignored: never commit it.
 | `API_URL` | Backend: `http://10.0.2.2:8000` on the Android emulator, `http://127.0.0.1:8000` on the iPhone simulator |
 | `USE_MOCK_API` | Debug builds only. `"true"` runs the full app (real sign-in and Supabase data) but answers backend calls (assistant, scans, weather, reports, SOS) with sample data, so you can use the app without running the backend. Saving reviewed medications and lab results still needs the backend. |
 
+## Firebase
+
+The app is connected to the Firebase project **nova-health-517f6** (Android and iOS apps registered as `lk.novahealth.app`).
+
+| What | How it is used |
+|---|---|
+| Cloud Messaging | After sign-in the phone asks for notification permission, registers its push token in Supabase (`register_push_token`, migration `017_push_tokens.sql`) and joins the `nova-announcements` topic. Sign-out deletes the token. |
+| Analytics | Records only which tab or feature was opened (`scan_opened`, `assistant_question`, `emergency_opened`). No health data, names or account IDs. Advertising ID and ad personalisation are off. |
+| Crashlytics | Sends the error type and stack trace only, never the error message, matching `privacy_diagnostics.dart`. Off in debug builds. |
+
+Users can turn analytics and crash reports off in **Profile → Privacy and about → Share usage and crash reports**.
+
+Config files: `android/app/google-services.json`, `ios/Runner/GoogleService-Info.plist` and `lib/firebase_options.dart`. They identify the Firebase project and are not secrets; restrict the API keys to the app IDs in Google Cloud → Credentials.
+
+To send a test push: Firebase console → **Messaging** → New campaign → Notifications → send to the topic `nova-announcements` (Android). iOS push also needs an APNs key from a paid Apple Developer account uploaded in Project settings → Cloud Messaging, and the Push Notifications capability in Xcode.
+
 ## Checks
 
 ```bash

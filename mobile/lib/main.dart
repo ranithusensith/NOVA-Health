@@ -9,6 +9,7 @@ import 'config.dart';
 import 'data/app_prefs.dart';
 import 'services/automatic_report_notices.dart';
 import 'services/emergency_service.dart';
+import 'services/firebase_service.dart';
 import 'services/outdoor_alerts.dart';
 import 'services/privacy_diagnostics.dart';
 import 'services/reminder_service.dart';
@@ -22,6 +23,8 @@ Future<void> main() async {
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   const config = AppConfig.current;
   await AppPrefs.instance.load();
+  // Push notifications, analytics and crash reports. The app works without it.
+  await FirebaseService.instance.init(shareUsage: AppPrefs.instance.shareUsage);
   final app = await prepareNovaApp(
     config,
     initializeSupabase: (settings) async {
@@ -35,6 +38,7 @@ Future<void> main() async {
         ),
       );
       EmergencyService.instance.attach();
+      FirebaseService.instance.attachAccount();
     },
     initializeReminders: () async {
       // Clear unaffiliated notifications even when the app has no configured session.
@@ -101,6 +105,7 @@ class NovaApp extends StatelessWidget {
           darkTheme: NovaTheme.dark(),
           themeMode: prefs.themeMode,
           navigatorKey: navigator,
+          scaffoldMessengerKey: FirebaseService.instance.messengerKey,
           home: home,
         ),
       ),

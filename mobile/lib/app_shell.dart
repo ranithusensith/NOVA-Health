@@ -18,6 +18,7 @@ import 'services/privacy_diagnostics.dart';
 import 'services/api_client.dart';
 import 'theme/nova_theme.dart';
 import 'widgets/floating_tab_bar.dart';
+import 'services/firebase_service.dart';
 import 'widgets/states.dart';
 
 /// Shown on Home until real data has loaded.
@@ -59,6 +60,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    FirebaseService.instance.logScreen('Home');
     HealthRepository.changes.addListener(_load);
     _doseDay = _localDoseDay();
     _doseCalendarTimer = Timer.periodic(const Duration(minutes: 1), (_) {
@@ -138,10 +140,12 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       _index = i;
       _minimised = false;
     });
+    FirebaseService.instance.logScreen(_tabs[i].label);
     if (i == 0) _load();
   }
 
   void _openScan() {
+    FirebaseService.instance.logFeature('scan_opened');
     Navigator.of(context).push(
       MaterialPageRoute(fullscreenDialog: true, builder: (_) => const ScanCameraScreen()),
     );

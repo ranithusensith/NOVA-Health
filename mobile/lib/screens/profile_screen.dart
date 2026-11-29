@@ -446,6 +446,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
               // ---------------- Privacy
               const SectionLabel('Privacy and about'),
+              NovaCard(
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Share usage and crash reports',
+                              style: NovaType.headline.copyWith(color: c.textPrimary)),
+                          Text('Anonymous. Only which screens you open and why the app crashed, never your health data.',
+                              style: NovaType.footnote.copyWith(color: c.textSecondary)),
+                        ],
+                      ),
+                    ),
+                    Semantics(
+                      label: 'Share usage and crash reports',
+                      child: CupertinoSwitch(
+                        value: prefs.shareUsage,
+                        activeTrackColor: c.success,
+                        onChanged: prefs.setShareUsage,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
               _Group(children: [
                 _NavRow(
                   icon: CupertinoIcons.lock_shield,
