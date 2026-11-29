@@ -26,6 +26,7 @@ Run each file in order and stop on any SQL error. Apply the full sequence before
 | 14 | [014_wearable_daily_totals.sql](../backend/changes/014_wearable_daily_totals.sql) | Add owner-scoped daily step and sleep totals with an atomic refresh RPC. |
 | 15 | [015_meal_quantity_validation.sql](../backend/changes/015_meal_quantity_validation.sql) | Validate newly written meal quantities while preserving existing rows and access policies. |
 | 16 | [016_automatic_daily_reports.sql](../backend/changes/016_automatic_daily_reports.sql) | Add opt-in schedules, owner-readable daily snapshots, and an account-bound notice claim. |
+| 17 | [017_push_tokens.sql](../backend/changes/017_push_tokens.sql) | Store Firebase Cloud Messaging device tokens. Clients can only register or remove their own token through account-bound functions. |
 
 Supabase Auth owns account identities. A signup creates a profile with the account UUID, the optional display name, empty conditions and goals, and onboarding marked incomplete. Health details remain unset until the user enters them. Existing profile fields retain their saved values. AI processing consent still requires its own explicit opt-in.
 

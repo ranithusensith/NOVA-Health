@@ -223,7 +223,7 @@ class _DailyReportScreenState extends State<DailyReportScreen> {
                   Text('Tracking score', style: NovaType.headline.copyWith(color: c.textPrimary)),
                   const SizedBox(height: 2),
                   Text(
-                    score == null ? 'Unknown. No comparable tracking data.' : 'Based on available sleep goal progress and documented doses.',
+                    score == null ? 'Log your sleep or take a scheduled dose to see a score.' : 'Based on your sleep goal and the doses you took.',
                     style: NovaType.subhead.copyWith(color: c.textSecondary),
                   ),
                 ],
@@ -272,13 +272,13 @@ class _DailyReportScreenState extends State<DailyReportScreen> {
         icon: Icons.bedtime_outlined,
         color: c.sleep,
         title: 'Sleep',
-        value: sleep == null ? 'Unknown' : '${sleep.toStringAsFixed(1)} h',
+        value: sleep == null ? '—' : '${sleep.toStringAsFixed(1)} h',
         progress: sleep == null || sleepGoal == null ? null : sleep / sleepGoal,
         insight: [
           if (s.sleepSource != null) 'Source: ${s.sleepSource}.',
           if (s.sleepSource == null && s.wearableSleepHours != null)
             'Imported sleep: ${s.wearableSleepHours!.toStringAsFixed(1)} h from ${s.wearableSleepSource}.',
-          if (sleepGoal != null) 'Saved goal: ${sleepGoal.toStringAsFixed(1)} h.',
+          if (sleepGoal != null) 'Goal: ${sleepGoal.toStringAsFixed(sleepGoal % 1 == 0 ? 0 : 1)} h.',
         ].join(' '),
       ),
       const SizedBox(height: 12),
@@ -286,8 +286,8 @@ class _DailyReportScreenState extends State<DailyReportScreen> {
         icon: Icons.directions_walk,
         color: c.steps,
         title: 'Steps',
-        value: s.steps == null ? 'Unknown' : formatThousands(s.steps!),
-        progress: null,
+        value: s.steps == null ? '—' : formatThousands(s.steps!),
+        progress: s.steps == null ? null : s.steps! / DailyGoals.defaultSteps,
         insight: s.stepsSource == null ? 'No imported step total for this date.' : 'Source: ${s.stepsSource}.',
       ),
       const SizedBox(height: 12),
@@ -295,7 +295,7 @@ class _DailyReportScreenState extends State<DailyReportScreen> {
         icon: Icons.water_drop_outlined,
         color: c.water,
         title: 'Hydration',
-        value: water == null ? 'Unknown' : '$water mL logged',
+        value: water == null ? '—' : '${(water / 1000).toStringAsFixed(1)} L${target == null ? '' : ' of ${(target / 1000).toStringAsFixed(1)} L target'}',
         progress: null,
         insight: target == null
             ? 'Follow any fluid instructions from your care team.'

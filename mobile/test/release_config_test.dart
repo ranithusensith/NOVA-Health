@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nova_health/auth_gate.dart';
 import 'package:nova_health/config.dart';
 import 'package:nova_health/main.dart';
-import 'package:nova_health/screens/demo_home.dart';
 import 'package:nova_health/services/api_client.dart';
 
 import '../tool/validate_release_config.dart';
@@ -82,7 +81,7 @@ void main() {
     expect(
         releaseConfigFromDefines(_encode([...definitions, 'USE_MOCK_API=true']))
             .problem,
-        'Demo mode is available only in debug builds.');
+        'Mock API mode is available only in debug builds.');
     expect(() => releaseConfigFromDefines('not valid base64'),
         throwsFormatException);
     expect(
@@ -95,24 +94,34 @@ void main() {
         throwsFormatException);
   });
 
-  final demo = _config(isDebug: true, defines: {'USE_MOCK_API': 'true'});
-  test('demo ignores configured real endpoints and skips real startup hooks',
+  final mock = _config(isDebug: true, defines: {'USE_MOCK_API': 'true', 'API_URL': ''});
+  test('mock API mode starts the real app and only replaces the NOVA backend',
       () async {
-    expect(demo.isDemo, isTrue);
-    expect(demo.canConnect, isFalse);
+    expect(mock.usesMockApi, isTrue);
+    expect(mock.canConnect, isTrue);
+    final starts = <AppConfig>[];
+    var reminderStarts = 0;
     final app = await prepareNovaApp(
-      demo,
-      initializeSupabase: (_) async =>
-          fail('Demo must not initialize Supabase.'),
-      initializeReminders: () async =>
-          fail('Demo must not touch real reminders.'),
+      mock,
+      initializeSupabase: (configuration) async => starts.add(configuration),
+      initializeReminders: () async {
+        reminderStarts++;
+      },
     );
-    expect(app.demoMode, isTrue);
-    expect(app.home, isA<DemoHome>());
+    expect(app.home, isA<AuthGate>());
+    expect(starts, [mock]);
+    expect(reminderStarts, 1);
+  });
+
+  test('mock API mode still needs a valid Supabase project to sign in', () {
+    final missing = _config(
+        isDebug: true, defines: {'USE_MOCK_API': 'true', 'SUPABASE_URL': ''});
+    expect(missing.canConnect, isFalse);
+    expect(missing.problem, contains('SUPABASE_URL'));
   });
 
   test(
-      'a profile or release requesting demo fails closed even with valid real endpoints',
+      'a profile or release requesting mock mode fails closed even with valid real endpoints',
       () async {
     final release = _config(defines: {'USE_MOCK_API': 'true'});
     final app = await prepareNovaApp(
@@ -121,66 +130,13 @@ void main() {
           fail('Invalid release must not initialize Supabase.'),
       initializeReminders: () async {},
     );
-    expect(release.isDemo, isFalse);
+    expect(release.usesMockApi, isFalse);
     expect(app.home, isA<ConfigurationErrorScreen>());
-  });
-
-  test(
-      'a new real startup initializes only its real settings after a demo startup',
-      () async {
-    final starts = <AppConfig>[];
-    var reminderStarts = 0;
-    Future<NovaApp> start(AppConfig settings) => prepareNovaApp(
-          settings,
-          initializeSupabase: (configuration) async =>
-              starts.add(configuration),
-          initializeReminders: () async {
-            reminderStarts++;
-          },
-        );
-    final demoApp = await start(demo);
-    final real = _config();
-    final realApp = await start(real);
-    expect(demoApp.key, isNot(realApp.key));
-    expect(realApp.demoMode, isFalse);
-    expect(realApp.home, isA<AuthGate>());
-    expect(starts, [real]);
-    expect(reminderStarts, 1);
-  });
-
-  testWidgets(
-      'demo scan saves stay in memory and do not survive an app transition',
-      (tester) async {
-    Future<NovaApp> start(AppConfig settings) => prepareNovaApp(
-          settings,
-          initializeSupabase: (_) async =>
-              fail('Unexpected database initialization.'),
-          initializeReminders: () async {},
-        );
-    await tester.pumpWidget(await start(demo));
-    expect(find.text('Demo mode'), findsOneWidget);
-    await tester.tap(find.text('Preview lab report'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('≤0.40'), findsOneWidget);
-    final save = find.text('Save to demo');
-    await tester.ensureVisible(save);
-    await tester.tap(save);
-    await tester.pumpAndSettle();
-    expect(find.text('Lab report'), findsOneWidget);
-
-    await tester.pumpWidget(await start(const AppConfig(isDebug: true)));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('could not start'), findsOneWidget);
-    expect(find.text('Lab report'), findsNothing);
-    await tester.pumpWidget(await start(demo));
-    await tester.pumpAndSettle();
-    expect(find.text('No demo samples saved.'), findsOneWidget);
   });
 
   test(
       'real scan API calls fail before touching auth when no real mode is configured',
       () async {
-    // Also run this suite with USE_MOCK_API=true and synthetic real endpoint definitions.
     expect(AppConfig.current.canConnect, isFalse);
     final api = ApiClient.instance;
     expect(api.aiAccountId, isNull);

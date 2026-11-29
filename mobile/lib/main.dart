@@ -7,9 +7,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'auth_gate.dart';
 import 'config.dart';
 import 'data/app_prefs.dart';
-import 'screens/demo_home.dart';
 import 'services/automatic_report_notices.dart';
 import 'services/emergency_service.dart';
+import 'services/firebase_service.dart';
 import 'services/outdoor_alerts.dart';
 import 'services/privacy_diagnostics.dart';
 import 'services/reminder_service.dart';
@@ -22,7 +22,9 @@ Future<void> main() async {
   installPrivacyDiagnostics(PlatformDispatcher.instance);
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   const config = AppConfig.current;
-  if (!config.isDemo) await AppPrefs.instance.load();
+  await AppPrefs.instance.load();
+  // Push notifications, analytics and crash reports. The app works without it.
+  await FirebaseService.instance.init(shareUsage: AppPrefs.instance.shareUsage);
   final app = await prepareNovaApp(
     config,
     initializeSupabase: (settings) async {
@@ -36,6 +38,7 @@ Future<void> main() async {
         ),
       );
       EmergencyService.instance.attach();
+      FirebaseService.instance.attachAccount();
     },
     initializeReminders: () async {
       // Clear unaffiliated notifications even when the app has no configured session.
@@ -55,9 +58,6 @@ Future<NovaApp> prepareNovaApp(
   required Future<void> Function(AppConfig) initializeSupabase,
   required Future<void> Function() initializeReminders,
 }) async {
-  if (config.isDemo) {
-    return const NovaApp(key: ValueKey('demo'), home: DemoHome(), demoMode: true);
-  }
   final problem = config.problem;
   if (problem == null) await initializeSupabase(config);
   await initializeReminders();
@@ -68,15 +68,14 @@ Future<NovaApp> prepareNovaApp(
 }
 
 class NovaApp extends StatelessWidget {
-  const NovaApp({super.key, this.home = const AuthGate(), this.demoMode = false});
+  const NovaApp({super.key, this.home = const AuthGate()});
 
   /// Overridable for widget tests.
   final Widget home;
-  final bool demoMode;
 
   @override
   Widget build(BuildContext context) {
-    if (!demoMode && home is AuthGate && AppConfig.current.canConnect) {
+    if (home is AuthGate && AppConfig.current.canConnect) {
       final auth = Supabase.instance.client.auth;
       return AccountNavigation(
         initialOwner: auth.currentUser?.id,
@@ -106,6 +105,7 @@ class NovaApp extends StatelessWidget {
           darkTheme: NovaTheme.dark(),
           themeMode: prefs.themeMode,
           navigatorKey: navigator,
+          scaffoldMessengerKey: FirebaseService.instance.messengerKey,
           home: home,
         ),
       ),

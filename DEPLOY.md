@@ -25,4 +25,4 @@ Session and PKCE credentials use Android encrypted preferences backed by the pla
 
 ## Offline demonstration
 
-`flutter run --debug --dart-define=USE_MOCK_API=true` opens a labeled offline sample-scan screen with bundled synthetic prescription, lab, and meal examples. Saves are session-only. The full walkthrough uses a separate configured staging build and synthetic accounts. [Rehearsal script](docs/DEMO_SCRIPT.md)
+Run a debug build with `USE_MOCK_API=true` in `dart_defines.json` (plus the Supabase URL and publishable key). The full app runs with real sign-in and real Supabase data; only NOVA backend calls (assistant, scans, weather, reports, SOS) return clearly labeled sample responses. Saving a reviewed prescription, medication or lab report still needs the backend, because only the backend can write those rows. Profile and release builds reject `USE_MOCK_API=true`. [Rehearsal script](docs/DEMO_SCRIPT.md)

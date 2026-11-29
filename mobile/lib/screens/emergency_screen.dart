@@ -12,9 +12,11 @@ import '../widgets/content.dart';
 import '../widgets/glass.dart';
 import '../widgets/pressable.dart';
 import '../widgets/scroll_edge_fade.dart';
+import '../services/firebase_service.dart';
 import '../widgets/states.dart';
 
 void openEmergency(BuildContext context) {
+  FirebaseService.instance.logFeature('emergency_opened');
   Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EmergencyScreen()));
 }
 

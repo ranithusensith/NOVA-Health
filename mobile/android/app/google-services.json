@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "774879219843",
+    "project_id": "nova-health-517f6",
+    "storage_bucket": "nova-health-517f6.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:774879219843:android:1ddf0a2006d235f9ce0bb6",
+        "android_client_info": {
+          "package_name": "lk.novahealth.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCmOnh32mnD7x3GcmrnlLxI0HqrJ7ewqps"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

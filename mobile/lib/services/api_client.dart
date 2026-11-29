@@ -13,6 +13,7 @@ import '../data/symptom_repository.dart';
 import '../data/weather.dart';
 import '../data/care_models.dart';
 import '../data/daily_metrics.dart';
+import 'mock_backend.dart';
 
 class ApiException implements Exception {
   ApiException(this.message);
@@ -97,7 +98,11 @@ class ApiClient {
     return Uri.parse('${config.apiBase}$path');
   }
 
-  Future<Map<String, dynamic>> _sendImage(String path, XFile file, {bool reviewed = false}) async {
+  Future<Map<String, dynamic>> _sendImage(String path, XFile file, {bool reviewed = false, bool labReport = false}) async {
+    if (AppConfig.current.usesMockApi) {
+      _uri(path); // same configuration checks as a real request
+      return MockBackend.respond('POST', path, payload: {'reviewed': reviewed, 'lab_report': labReport});
+    }
     final request = http.MultipartRequest('POST', _uri(path))
       ..followRedirects = false
       ..headers.addAll(_authHeaders)
@@ -125,6 +130,10 @@ class ApiClient {
     Map<String, dynamic>? payload,
     Duration timeout = const Duration(seconds: 60),
   }) async {
+    if (AppConfig.current.usesMockApi) {
+      _uri(path); // same configuration checks as a real request
+      return MockBackend.respond(method, path, payload: payload);
+    }
     final request = http.Request(method, _uri(path))
       ..followRedirects = false
       ..headers.addAll(_authHeaders);
@@ -183,8 +192,8 @@ class ApiClient {
     throw ApiException('Could not verify older chat deletion. Try again later.');
   }
 
-  Future<String> extractMedicalText(XFile file) async {
-    final result = await _sendImage('/api/v1/scan/medical-text', file);
+  Future<String> extractMedicalText(XFile file, {bool labReport = false}) async {
+    final result = await _sendImage('/api/v1/scan/medical-text', file, labReport: labReport);
     return (result['text'] as String?) ?? '';
   }
 

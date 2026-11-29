@@ -1,0 +1,20 @@
+# Secret scanning for NOVA Health (run by .github/workflows/security.yml).
+# Starts from the default gitleaks rules and allows only reviewed, non-secret values.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Firebase app config identifies the project and app; it is not a secret. Keys are restricted in Google Cloud."
+paths = [
+  '''^mobile/android/app/google-services\.json$''',
+  '''^mobile/ios/Runner/GoogleService-Info\.plist$''',
+  '''^mobile/lib/firebase_options\.dart$''',
+]
+
+[[allowlists]]
+description = "Synthetic values in tests and preference key names, not credentials."
+condition = "OR"
+paths = ['''^mobile/test/.*_test\.dart$''']
+regexes = [
+  '''^(reminders|notifications)\.v[0-9]+\.[A-Za-z.]+$''',
+]

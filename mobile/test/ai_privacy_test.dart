@@ -82,7 +82,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Lab results'));
     await tester.tap(find.text('Lab results'));
-    await tester.tap(find.text('Share question'));
+    await tester.tap(find.text('Share'));
     await tester.pumpAndSettle();
     expect(result?.healthData, ['lab_results']);
     expect(result?.includeEarlierQuestions, isFalse);

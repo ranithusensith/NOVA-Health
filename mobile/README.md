@@ -9,7 +9,7 @@ light and dark mode. Every AI surface shows "Guidance, not medical advice".
 
 ## Run it
 
-Requires Flutter 3.27 or newer.
+Requires Flutter 3.47 or newer (see `pubspec.lock`).
 
 ```bash
 cd mobile
@@ -26,7 +26,25 @@ address. It is git-ignored: never commit it.
 | `SUPABASE_URL` | Project URL |
 | `SUPABASE_KEY` | Publishable key only (never the secret key) |
 | `API_URL` | Backend: `http://10.0.2.2:8000` on the Android emulator, `http://127.0.0.1:8000` on the iPhone simulator |
-| `USE_MOCK_API` | `"true"` returns sample scan, chat, report and SOS responses so the UI works without the backend |
+| `USE_MOCK_API` | Debug builds only. `"true"` runs the full app (real sign-in and Supabase data) but answers backend calls (assistant, scans, weather, reports, SOS) with sample data, so you can use the app without running the backend. Saving reviewed medications and lab results still needs the backend. |
+
+## Firebase
+
+The app is connected to the Firebase project **nova-health-517f6** (Android and iOS apps registered as `lk.novahealth.app`).
+
+| What | How it is used |
+|---|---|
+| Cloud Messaging | After sign-in the phone asks for notification permission, registers its push token in Supabase (`register_push_token`, migration `017_push_tokens.sql`) and joins the `nova-announcements` topic. Sign-out deletes the token. |
+| Analytics | Records only which tab or feature was opened (`scan_opened`, `assistant_question`, `emergency_opened`). No health data, names or account IDs. Advertising ID and ad personalisation are off. |
+| Crashlytics | Sends the error type and stack trace only, never the error message, matching `privacy_diagnostics.dart`. Off in debug builds. |
+
+Users can turn analytics and crash reports off in **Profile → Privacy and about → Share usage and crash reports**.
+
+Config files: `android/app/google-services.json`, `ios/Runner/GoogleService-Info.plist` and `lib/firebase_options.dart`. They identify the Firebase project and are not secrets; restrict the API keys to the app IDs in Google Cloud → Credentials.
+
+Push text appears on the lock screen, so it must never contain health details (medicine names, symptoms, results). Use a neutral line such as "You have a reminder in NOVA Health" and show the details inside the app.
+
+To send a test push: Firebase console → **Messaging** → New campaign → Notifications → send to the topic `nova-announcements` (Android). iOS push also needs an APNs key from a paid Apple Developer account uploaded in Project settings → Cloud Messaging, and the Push Notifications capability in Xcode.
 
 ## Checks
 
@@ -77,7 +95,8 @@ lib/
     care_models.dart        pure models + dose schedule logic (unit tested)
     app_prefs.dart          appearance and goals on the device
     scan_models.dart, sample_data.dart
-  services/api_client.dart  backend calls (scan, chat, daily report, emergency) with mock mode
+  services/api_client.dart  backend calls (scan, chat, daily report, emergency)
+  services/mock_backend.dart  sample backend responses for USE_MOCK_API=true
   screens/                  login, home, track (+ history), medications, scan, assistant,
                             daily report, emergency, profile
   widgets/                  glass, cards, buttons, rings, charts, states (loading / error / empty)

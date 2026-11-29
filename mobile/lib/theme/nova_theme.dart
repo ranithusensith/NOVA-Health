@@ -181,6 +181,129 @@ abstract final class NovaTheme {
       highlightColor: Colors.transparent,
       textTheme: TextTheme(bodyMedium: NovaType.body.copyWith(color: c.textPrimary)),
       textSelectionTheme: TextSelectionThemeData(cursorColor: c.primary),
+      // Material widgets used by some screens (app bars, dialogs, check
+      // boxes, switches, buttons, menus) follow the NOVA look instead of the
+      // default Material 3 palette.
+      appBarTheme: AppBarTheme(
+        backgroundColor: c.background,
+        foregroundColor: c.textPrimary,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: true,
+        titleTextStyle: NovaType.headline.copyWith(color: c.textPrimary),
+        iconTheme: IconThemeData(color: c.primary),
+        actionsIconTheme: IconThemeData(color: c.primary),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: c.elevated,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        titleTextStyle: NovaType.title2.copyWith(color: c.textPrimary, fontSize: 20),
+        contentTextStyle: NovaType.subhead.copyWith(color: c.textPrimary),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: c.elevated,
+        surfaceTintColor: Colors.transparent,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(NovaRadius.sheet)),
+        ),
+      ),
+      datePickerTheme: DatePickerThemeData(
+        backgroundColor: c.elevated,
+        surfaceTintColor: Colors.transparent,
+        headerBackgroundColor: c.primary,
+        headerForegroundColor: c.onPrimary,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      ),
+      timePickerTheme: TimePickerThemeData(
+        backgroundColor: c.elevated,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: c.elevated,
+        surfaceTintColor: Colors.transparent,
+        textStyle: NovaType.body.copyWith(color: c.textPrimary),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+      checkboxTheme: CheckboxThemeData(
+        fillColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected) ? c.primary : Colors.transparent),
+        checkColor: WidgetStatePropertyAll(c.onPrimary),
+        side: BorderSide(color: c.textSecondary, width: 1.5),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: const WidgetStatePropertyAll(Colors.white),
+        trackColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected) ? c.success : c.separator),
+        trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+      ),
+      radioTheme: RadioThemeData(fillColor: WidgetStatePropertyAll(c.primary)),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: c.primary,
+        linearTrackColor: c.separator,
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: c.primary,
+          foregroundColor: c.onPrimary,
+          disabledBackgroundColor: c.separator,
+          disabledForegroundColor: c.textSecondary,
+          minimumSize: const Size(64, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          shape: const StadiumBorder(),
+          textStyle: NovaType.headline,
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: c.primary,
+          minimumSize: const Size(64, 48),
+          side: BorderSide(color: c.separator),
+          shape: const StadiumBorder(),
+          textStyle: NovaType.headline,
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: c.primary,
+          minimumSize: const Size(44, 44),
+          shape: const StadiumBorder(),
+          textStyle: NovaType.headline.copyWith(fontWeight: FontWeight.w600),
+        ),
+      ),
+      listTileTheme: ListTileThemeData(
+        iconColor: c.primary,
+        textColor: c.textPrimary,
+        titleTextStyle: NovaType.body.copyWith(color: c.textPrimary),
+        subtitleTextStyle: NovaType.footnote.copyWith(color: c.textSecondary),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+      dividerTheme: DividerThemeData(color: c.separator, thickness: 0.5, space: 1),
+      inputDecorationTheme: InputDecorationThemeData(
+        filled: true,
+        fillColor: c.fill,
+        labelStyle: NovaType.subhead.copyWith(color: c.textSecondary),
+        hintStyle: NovaType.subhead.copyWith(color: c.textSecondary),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: c.primary, width: 2),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: c.alert),
+        ),
+      ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: c.elevated,

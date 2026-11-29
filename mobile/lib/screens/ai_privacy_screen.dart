@@ -240,13 +240,13 @@ class _AiChatReviewState extends State<AiChatReview> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: const Text('Share this question?'),
+        title: const Text('Share this conversation?'),
         scrollable: true,
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             const Text(
-              'Google Gemini will process your question. Go back to remove any identifying details before sharing.',
+              'Google Gemini will process your questions in this conversation. Your choices stay until you start a new conversation. Go back to remove any identifying details first.',
             ),
             const SizedBox(height: 12),
             CheckboxListTile(
@@ -263,10 +263,10 @@ class _AiChatReviewState extends State<AiChatReview> {
                 value: _includeWeather,
                 contentPadding: EdgeInsets.zero,
                 onChanged: (value) => setState(() => _includeWeather = value == true),
-                title: Text('Include weather for ${city.label} in this reply'),
+                title: Text('Include weather for ${city.label}'),
                 subtitle: const Text('NOVA uses Open-Meteo for this city. The city selection and forecast stay out of Gemini.'),
               ),
-            const Text('Optional health records for this reply'),
+            const Text('Optional health records NOVA can use'),
             for (final category in _categories.entries)
               CheckboxListTile(
                 dense: true,
@@ -295,7 +295,7 @@ class _AiChatReviewState extends State<AiChatReview> {
                   healthData: _selected.toList(),
                   weatherCityId: _includeWeather ? widget.weatherCity?.id : null),
             ),
-            child: const Text('Share question'),
+            child: const Text('Share'),
           ),
         ],
       );

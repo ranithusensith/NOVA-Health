@@ -42,6 +42,7 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   String? _name;
   HealthProfile? _health;
+  bool _healthError = false;
   int _allergyCount = 0;
   DailyGoals? _goals;
   bool _goalError = false;
@@ -77,7 +78,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final edited = await showCupertinoDialog<String>(
       context: context,
       builder: (context) => CupertinoAlertDialog(
-        title: Text(water ? 'Water tracking target (mL)' : 'Sleep tracking goal (hours)'),
+        title: Text(water ? 'Water target (mL)' : 'Sleep goal (hours)'),
         content: Column(
           children: [
             Text(water
@@ -117,6 +118,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _loadHealth() async {
+    if (_healthError) setState(() => _healthError = false);
     try {
       final profile = await ProfileRepository.instance.load();
       final allergies = await ProfileRepository.instance.allergies();
@@ -128,6 +130,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       });
     } catch (_) {
       logAppEvent('Could not load health profile.');
+      if (mounted) setState(() => _healthError = true);
     }
   }
 
@@ -167,7 +170,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ],
       ),
     );
-    controller.dispose();
+    // The dialog still uses the controller during its closing animation.
+    Future<void>.delayed(const Duration(milliseconds: 500), controller.dispose);
     if (result == null || result.isEmpty || result == _name) return;
     try {
       await CareRepository.instance.updateFullName(result);
@@ -298,17 +302,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
               // ---------------- Health profile summary
               const SectionLabel('Health profile'),
-              _HealthSummaryCard(profile: _health, allergyCount: _allergyCount, onTap: _openHealthProfile),
+              if (_health == null && _healthError)
+                ErrorCard(message: 'Could not load your health profile.', onRetry: _loadHealth)
+              else
+                _HealthSummaryCard(profile: _health, allergyCount: _allergyCount, onTap: _openHealthProfile),
 
               // ---------------- Health
               const SectionLabel('Health'),
               _Group(children: [
-                _NavRow(
-                  icon: CupertinoIcons.heart_fill,
-                  title: 'Heart rate',
-                  color: c.sos,
-                  onTap: () => openHeartRate(context),
-                ),
                 if (_health?.sex != 'male')
                   _NavRow(
                     icon: Icons.calendar_month_rounded,
@@ -351,15 +352,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   _NavRow(
                     icon: Icons.water_drop_outlined,
                     color: c.water,
-                    title: 'Water tracking target',
-                    trailing: _goals!.waterMl == null ? 'Not set' : '${_goals!.waterMl} mL',
+                    title: 'Water target',
+                    trailing: _goals!.waterMl == null ? 'Not set' : '${(_goals!.waterMl! / 1000).toStringAsFixed(1)} L',
                     onTap: () => _editGoal(water: true),
                   ),
                   _NavRow(
                     icon: Icons.bedtime_outlined,
                     color: c.sleep,
-                    title: 'Sleep tracking goal',
-                    trailing: _goals!.sleepHours == null ? 'Not set' : '${_goals!.sleepHours} h',
+                    title: 'Sleep goal',
+                    trailing: _goals!.sleepHours == null
+                        ? '${_hours(DailyGoals.defaultSleepHours)} (default)'
+                        : _hours(_goals!.sleepHours!),
                     onTap: () => _editGoal(water: false),
                   ),
                 ]),
@@ -425,21 +428,50 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ]),
 
-              _NavRow(
-                icon: Icons.event_note_outlined,
-                title: 'Automatic daily reports',
-                onTap: () => openAutomaticReports(context),
-              ),
-              _NavRow(
-                icon: Icons.cloud_outlined,
-                title: 'Outdoor planning notices',
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => const OutdoorAlertsScreen()),
+              const SectionLabel('Reports and notices'),
+              _Group(children: [
+                _NavRow(
+                  icon: Icons.event_note_outlined,
+                  title: 'Automatic daily reports',
+                  onTap: () => openAutomaticReports(context),
                 ),
-              ),
+                _NavRow(
+                  icon: Icons.cloud_outlined,
+                  title: 'Outdoor planning notices',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(builder: (_) => const OutdoorAlertsScreen()),
+                  ),
+                ),
+              ]),
 
               // ---------------- Privacy
               const SectionLabel('Privacy and about'),
+              NovaCard(
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Share usage and crash reports',
+                              style: NovaType.headline.copyWith(color: c.textPrimary)),
+                          Text('Anonymous. Only which screens you open and why the app crashed, never your health data.',
+                              style: NovaType.footnote.copyWith(color: c.textSecondary)),
+                        ],
+                      ),
+                    ),
+                    Semantics(
+                      label: 'Share usage and crash reports',
+                      child: CupertinoSwitch(
+                        value: prefs.shareUsage,
+                        activeTrackColor: c.success,
+                        onChanged: prefs.setShareUsage,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
               _Group(children: [
                 _NavRow(
                   icon: CupertinoIcons.lock_shield,
@@ -475,6 +507,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
     );
   }
+
+  static String _hours(double h) => '${h.toStringAsFixed(h % 1 == 0 ? 0 : 1)} h';
 
   Widget _seg(String label, NovaColors c) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),

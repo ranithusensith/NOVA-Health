@@ -1,4 +1,4 @@
-package com.example.nova_health
+package lk.novahealth.app
 
 import android.content.Intent
 import android.net.Uri

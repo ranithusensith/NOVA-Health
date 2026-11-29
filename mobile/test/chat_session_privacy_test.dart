@@ -68,13 +68,15 @@ Future<void> _submit(WidgetTester tester, String question,
   await tester.enterText(find.byType(TextField), question);
   await tester.testTextInput.receiveAction(TextInputAction.send);
   await tester.pumpAndSettle();
-  expect(find.text('Share this question?'), findsOneWidget);
-  if (history) {
-    await tester.tap(find.text('Include up to four earlier questions'));
+  // Sharing is chosen on the first question of each conversation only.
+  if (find.text('Share this conversation?').evaluate().isNotEmpty) {
+    if (history) {
+      await tester.tap(find.text('Include up to four earlier questions'));
+      await tester.pump();
+    }
+    await tester.tap(find.text('Share'));
     await tester.pump();
   }
-  await tester.tap(find.text('Share question'));
-  await tester.pump();
   await tester.pump(const Duration(milliseconds: 350));
 }
 
@@ -171,7 +173,7 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Synthetic urgent message');
     await tester.testTextInput.receiveAction(TextInputAction.send);
     await tester.pumpAndSettle();
-    expect(find.textContaining('could not check this message for an emergency'), findsOneWidget);
+    expect(find.textContaining('this message wasn’t sent'), findsOneWidget);
     expect(api.consentChecks, 0);
     expect(api.history, isEmpty);
     expect(calls, isEmpty);
@@ -209,8 +211,8 @@ void main() {
     final api = _ChatApi();
     await tester
         .pumpWidget(NovaApp(home: Scaffold(body: AssistantScreen(api: api))));
-    await _submit(tester, 'Synthetic earlier question');
-    await _submit(tester, 'Synthetic follow-up', history: true);
+    await _submit(tester, 'Synthetic earlier question', history: true);
+    await _submit(tester, 'Synthetic follow-up');
     expect(api.history, [
       [],
       ['Synthetic earlier question']
@@ -293,9 +295,9 @@ void main() {
     await _submit(tester, 'Synthetic first account question');
 
     await tester.enterText(find.byType(TextField), 'Synthetic second draft');
-    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.tap(find.text('Change'));
     await tester.pumpAndSettle();
-    expect(find.text('Share this question?'), findsOneWidget);
+    expect(find.text('Share this conversation?'), findsOneWidget);
 
     final firstOwner = api.aiAccountId;
     api.aiAccountId = 'synthetic-other-account';
@@ -303,7 +305,7 @@ void main() {
     api.aiAccountId = firstOwner;
     owners.add(firstOwner);
     await tester.pumpAndSettle();
-    expect(find.text('Share this question?'), findsNothing);
+    expect(find.text('Share this conversation?'), findsNothing);
     expect(find.text('Synthetic first account question'), findsNothing);
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text,
         isEmpty);
